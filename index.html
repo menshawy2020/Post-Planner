@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Post Planner">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="pp.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+<script src="config.js?v=1"></script>
+<script src="shim.js?v=1"></script>
+<title>Post Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0d;--tile:#151518;--tile2:#1c1c20;--line:#2a2a30;--ink:#f3f1ee;--soft:#a3a0a8;--mute:#6f6c75;--acc:#ff5a1f;--acc2:#ff8a3d;--ok:#3ddc97}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 10% -10%,#3a1306 0,transparent 60%),var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--tile2);border-radius:12px;padding:9px 14px;min-height:44px;font-weight:600}
+button:hover{border-color:#3a3a42}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.primary{background:linear-gradient(180deg,var(--acc2),var(--acc));border-color:transparent;color:#1a0a03;box-shadow:0 6px 24px -8px var(--acc)}
+button.small{min-height:36px;padding:5px 11px;font-size:13px}
+button.done{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.5);color:var(--ok)}
+button:disabled{opacity:.6;cursor:progress}
+a{color:var(--acc2)}
+.wrap{max-width:1320px;margin:0 auto;padding:0 18px}
+header{position:sticky;top:0;z-index:5;background:rgba(11,11,13,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em}
+.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(160deg,var(--acc2),var(--acc));display:grid;place-items:center;box-shadow:0 0 22px -4px var(--acc)}
+.logo i{width:12px;height:12px;border:2.5px solid #1a0a03;border-radius:3px;display:block}
+.tabs{display:flex;gap:4px;background:var(--tile);border:1px solid var(--line);border-radius:999px;padding:4px;margin:0 auto}
+.tabs button{border:0;background:transparent;border-radius:999px;min-height:36px;padding:6px 16px;color:var(--soft)}
+.tabs button[aria-selected=true]{background:var(--ink);color:#111}
+.right{display:flex;align-items:center;gap:10px}
+.clock{color:var(--soft);font-size:13px;text-align:right;line-height:1.25}
+main{padding:18px 0 70px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.tile{background:linear-gradient(180deg,var(--tile2),var(--tile));border:1px solid var(--line);border-radius:20px;padding:16px;position:relative;overflow:hidden}
+.th{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.th h2{margin:0;font-size:13px;font-weight:600;color:var(--soft);display:flex;align-items:center;gap:8px}
+.th h2::before{content:"";width:22px;height:22px;border-radius:7px;background:rgba(255,90,31,.16);box-shadow:inset 0 0 0 1px rgba(255,90,31,.45)}
+.th span{font-size:12px;color:var(--mute)}
+.hero{grid-column:span 5;background:radial-gradient(500px 260px at 0 0,#6b1f06 0,#2a0f06 45%,var(--tile) 100%);min-height:230px;display:flex;flex-direction:column}
+.big{font-family:Anton,Impact,sans-serif;font-size:clamp(64px,8vw,104px);line-height:.95;letter-spacing:.01em;display:flex;gap:16px}
+.big b{font-weight:400;color:var(--acc)}
+.hello{font-weight:600;font-size:17px;margin:10px 0 2px}
+.hero .sub{color:var(--soft);font-size:13px;margin:0}
+.ring{position:absolute;right:18px;top:18px;width:92px;height:92px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .n{position:absolute;inset:0;display:grid;place-items:center;font-family:Anton,sans-serif;font-size:24px}
+.ring .n small{display:block;font:500 10px Inter,sans-serif;color:var(--soft);text-align:center;margin-top:-6px}
+.prog{height:6px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:auto;overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:9px}
+.next{grid-column:span 4}
+.next h3{margin:0 0 4px;font-size:19px;line-height:1.25}
+.next p{margin:0 0 12px;color:var(--soft)}
+.check{grid-column:span 3}
+.check ul,.wk ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ci{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:8px;border-radius:12px;background:rgba(255,255,255,.03);border:0;text-align:left;min-height:0;font-weight:500;width:100%}
+.dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center}
+.dot.on{background:var(--acc);border-color:var(--acc);box-shadow:0 0 12px -2px var(--acc)}
+.dot.on::after{content:"";width:7px;height:4px;border-left:2px solid #1a0a03;border-bottom:2px solid #1a0a03;transform:rotate(-45deg) translate(1px,-1px)}
+.ci small{display:block;color:var(--mute);font-size:12px}
+.week{grid-column:span 5}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:150px}
+.bcol{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;border:0;background:transparent;padding:0;min-height:0;font-weight:500}
+.bstack{width:100%;max-width:42px;height:110px;border-radius:10px;background:rgba(255,255,255,.06);display:flex;flex-direction:column-reverse;overflow:hidden;border:1px solid transparent}
+.bstack i{display:block;background:linear-gradient(0deg,var(--acc),var(--acc2))}
+.bcol.sel .bstack{border-color:var(--acc)}
+.bcol b{font-size:11px;color:var(--soft);font-weight:600}
+.bcol.today b{color:var(--acc)}
+.stats{grid-column:span 3;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+.stat{background:rgba(255,255,255,.03);border-radius:14px;padding:10px}
+.stat .v{font-family:Anton,sans-serif;font-size:38px;line-height:1}
+.stat .v.o{color:var(--acc)}
+.stat .l{font-size:12px;color:var(--soft)}
+.split{grid-column:span 4}
+.sp{display:flex;align-items:center;gap:16px}
+.legend{display:flex;flex-direction:column;gap:8px;font-size:13px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.sectionhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:26px 0 12px}
+.sectionhead h2{margin:0;font-family:Anton,sans-serif;font-weight:400;font-size:clamp(26px,3vw,36px);letter-spacing:.01em}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:14px}
+.card{display:flex;flex-direction:column;gap:14px}
+.card.isposted{border-color:rgba(61,220,151,.5)}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.07);color:var(--soft)}
+.badge.ig{background:rgba(255,90,31,.18);color:var(--acc2)}
+.badge.tt{background:rgba(255,255,255,.14);color:var(--ink)}
+.badge.ok{background:rgba(61,220,151,.16);color:var(--ok)}
+.card h3{margin:0;font-size:22px;line-height:1.2}
+.hook{font-size:17px;font-weight:600;color:var(--acc2);margin:0}
+.label{font-size:12px;font-weight:600;color:var(--mute);margin:0 0 6px;letter-spacing:.02em}
+ol.slides{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+ol.slides li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;border-top:1px solid var(--line);padding-top:6px;font-size:14px}
+.num{width:24px;height:24px;border-radius:8px;background:rgba(255,90,31,.16);color:var(--acc2);display:grid;place-items:center;font-weight:700;font-size:12px}
+.shot{border-top:1px solid var(--line);padding-top:6px;display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;font-size:14px}
+.shot .t{font-weight:700;color:var(--acc2);font-size:13px}
+.shot p{margin:0}
+textarea,input,select{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;background:#0f0f12;font-size:16px;line-height:1.5}
+textarea{resize:vertical}
+input,select{min-height:44px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.notes{background:rgba(255,255,255,.03);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--soft);white-space:pre-wrap}
+.saved{font-size:12px;color:var(--ok);min-height:16px}
+.media{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.media figure{margin:0;flex:none;width:min(46%,200px);scroll-snap-align:start;position:relative}
+.media img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block;background:#222}
+.media figcaption{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;font-weight:600;border-radius:99px;padding:2px 8px}
+.media .dl{position:absolute;bottom:6px;right:6px;min-height:34px;padding:4px 10px;font-size:12px;background:rgba(0,0,0,.7);color:#fff;border:0}
+video{width:100%;max-height:520px;border-radius:14px;background:#000;display:block}
+.postbox{border:1px solid rgba(255,90,31,.45);background:rgba(255,90,31,.06);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.postbox p{margin:0;font-size:13px;color:var(--soft)}
+.wk{grid-column:span 12}
+.wkday{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.wkday h4{margin:0;font-family:Anton,sans-serif;font-weight:400;font-size:22px;line-height:1.1}
+.wkday h4 small{display:block;font:500 12px Inter,sans-serif;color:var(--mute)}
+.wkposts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px}
+.empty{padding:30px 0;max-width:620px}
+.empty h2{font-family:Anton,sans-serif;font-weight:400;font-size:34px;margin:0 0 6px}
+.add{display:none;flex-direction:column;gap:12px;max-width:780px;margin-top:16px}
+.add.open{display:flex}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#111;padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;font-weight:600;max-width:90vw}
+.toast.on{opacity:1}
+.hide{display:none!important}
+.chead{grid-column:span 5;background:radial-gradient(500px 260px at 0 0,#6b1f06 0,#2a0f06 45%,var(--tile) 100%)}
+.chow{grid-column:span 7}
+.chow ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--soft)}
+.chow ol b{color:var(--ink)}
+.cstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.camp{display:flex;flex-direction:column;gap:12px}
+.camp.dim{opacity:.72}
+.rank{font-family:Anton,sans-serif;font-size:30px;line-height:1;color:var(--acc)}
+.fit{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
+.fit.best{background:rgba(61,220,151,.16);color:var(--ok)}
+.fit.good{background:rgba(255,138,61,.18);color:var(--acc2)}
+.fit.no{background:rgba(255,255,255,.08);color:var(--soft)}
+.rates{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.rate{background:rgba(255,255,255,.03);border-radius:12px;padding:8px 10px;font-size:13px}
+.rate b{display:block;font-family:Anton,sans-serif;font-weight:400;font-size:22px;color:var(--ink)}
+ul.rules{margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+ul.rules.warn li::marker{color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:5px 12px;font-size:13px;border-radius:99px}
+.chips button[aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--ink)}
+.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;border:1px solid var(--line);background:var(--tile2);border-radius:12px;font-weight:600;color:var(--ink);text-decoration:none}
+.badge.wait{background:rgba(255,90,31,.22);color:var(--acc2)}
+@media(max-width:1100px){.chead,.chow{grid-column:span 12}}
+@media(max-width:1100px){.hero,.week{grid-column:span 7}.next,.split{grid-column:span 5}.check,.stats{grid-column:span 6}}
+@media(max-width:720px){.hero,.week,.next,.split,.check,.stats{grid-column:span 12}.tabs{order:3;margin:0;width:100%;justify-content:center}.ring{width:76px;height:76px}.wkday{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap bar">
+  <div class="brand"><span class="logo"><i></i></span>POST PLANNER</div>
+  <div class="tabs" role="tablist">
+   <button role="tab" id="t_today" aria-selected="true">Today</button>
+   <button role="tab" id="t_week" aria-selected="false">Week</button>
+   <button role="tab" id="t_clips" aria-selected="false">Clips</button>
+   <button role="tab" id="t_add" aria-selected="false">Add post</button>
+  </div>
+  <div class="right"><button class="small" id="reqbtn">Claude requests</button><button class="small" id="planbtn">Plan next week</button><div id="installbox"></div><div id="ppinstall"></div><div class="clock" id="clock"></div></div>
+ </div>
+</header>
+<main class="wrap">
+ <div id="status" class="clock" style="text-align:left;margin-bottom:10px">Loading your posts…</div>
+
+ <section id="v_today">
+  <div class="grid">
+   <div class="tile hero">
+    <div class="clock" style="text-align:left" id="h_label">Selected day</div>
+    <div class="big" id="h_date"><span>DEC</span><b>20</b></div>
+    <p class="hello" id="h_hello">Hello, Marwan.</p>
+    <p class="sub" id="h_sub"></p>
+    <div class="ring" id="h_ring"></div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin:16px 0 6px"><span>Week progress</span><span id="h_pct"></span></div>
+    <div class="prog"><i id="h_bar" style="width:0"></i></div>
+   </div>
+   <div class="tile next">
+    <div class="th"><h2>Next up</h2><span id="n_when"></span></div>
+    <div id="n_body"></div>
+   </div>
+   <div class="tile check">
+    <div class="th"><h2>Day checklist</h2><span id="c_count"></span></div>
+    <ul id="c_list"></ul>
+   </div>
+   <div class="tile week">
+    <div class="th"><h2>This week</h2><span><button class="small" id="prev" aria-label="Previous week">&larr;</button> <span id="weeklabel"></span> <button class="small" id="next" aria-label="Next week">&rarr;</button></span></div>
+    <div class="bars" id="bars"></div>
+   </div>
+   <div class="tile stats" id="stats"></div>
+   <div class="tile split">
+    <div class="th"><h2>Platforms</h2><span>this week</span></div>
+    <div class="sp" id="split"></div>
+   </div>
+  </div>
+  <div class="sectionhead"><h2 id="d_title">Posts</h2><div class="row"><button class="small" id="todaybtn">Go to today</button></div></div>
+  <div id="day"></div>
+ </section>
+
+ <section id="v_week" class="hide">
+  <div class="tile wk"><div class="th"><h2>Week at a glance</h2><span id="wk_label"></span></div><div id="wk_list"></div></div>
+ </section>
+
+ <section id="v_clips" class="hide">
+  <div class="grid">
+   <div class="tile chead">
+    <div class="th"><h2>Content Rewards clipping</h2><span id="cl_asof"></span></div>
+    <p class="hello" style="margin:0">Clips for brands that pay per view</p>
+    <p class="sub" style="color:var(--soft);font-size:13px;margin:4px 0 0">Campaigns from contentrewards.com that fit aitracker.shop. Nothing goes up until you press OK on a clip.</p>
+    <div class="cstats" id="cl_stats"></div>
+    <div class="row"><button class="primary" id="cl_find">Find campaigns again</button></div>
+   </div>
+   <div class="tile chow">
+    <div class="th"><h2>How it works</h2></div>
+    <ol>
+     <li><b>Pick a campaign below and join it</b> on Content Rewards with your free account. Joining and accepting its rules is yours to do.</li>
+     <li><b>Press "I joined, make clips".</b> Joining unlocks the brand's footage and full rules. Send Claude the footage files (or their download links) in the chat.</li>
+     <li><b>Claude cuts the clips for free</b> and puts them here, marked "Waiting for your OK", with the campaign's rules on each one.</li>
+     <li><b>Press "OK, post it".</b> Claude posts through Chrome on the same Instagram or TikTok account and asks you before it publishes.</li>
+     <li><b>Submit the post link on Content Rewards.</b> The brand approves it and you are paid on its views.</li>
+    </ol>
+   </div>
+  </div>
+  <div class="sectionhead"><h2>Clips</h2><div class="chips" id="cl_filter"></div></div>
+  <div id="cl_clips"></div>
+  <div class="sectionhead"><h2>Best campaigns for aitracker.shop</h2></div>
+  <div id="cl_camps"></div>
+ </section>
+
+ <section id="v_add" class="hide">
+  <form class="tile add open" id="addform">
+   <div class="th"><h2>New post</h2></div>
+   <div class="two">
+    <label>Date<input type="date" id="f_date" required></label>
+    <label>Platform<select id="f_platform"><option>Instagram</option><option>TikTok</option></select></label>
+    <label>Format<select id="f_format"><option>Carousel</option><option>Reel</option></select></label>
+   </div>
+   <label>Title<input id="f_title" required></label>
+   <label>Hook (first line or first 2 seconds)<input id="f_hook"></label>
+   <label>Caption<textarea id="f_caption" rows="5"></textarea></label>
+   <label>Hashtags<input id="f_tags"></label>
+   <label>Notes<textarea id="f_notes" rows="3"></textarea></label>
+   <div class="row"><button class="primary" type="submit">Save post</button></div>
+  </form>
+ </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<div id="reqpanel" class="hide" role="dialog" aria-label="Claude requests"><div class="tile"><div class="th"><h2>Claude requests</h2><button class="small" id="reqclose">Close</button></div><p class="sub">Each Claude button saves a request here. Claude checks this list every 12 hours, starts on what is waiting and marks it done. Nothing gets posted without your OK.</p><ul></ul><div class="row" style="margin-top:12px;justify-content:space-between"><span class="clock">Signed in as <b id="ppwho"></b></span><button class="small" id="ppout">Sign out</button></div></div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const longDate=s=>{const d=parse(s);return DAYS[d.getDay()]+', '+MON[d.getMonth()]+' '+d.getDate()};
+const today=ymd(new Date());
+let posts=[],db=null,sel=null,weekStart=null,loaded=false,deleting=null,view='today';
+let dlns=null,cmts=null,JSZipP=null;
+let camps=[],clips=[],clipFilter='open';
+
+function startOfWeek(s){const d=parse(s);d.setDate(d.getDate()-d.getDay());return ymd(d)}
+function addDays(s,n){const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)}
+async function copy(text){try{await navigator.clipboard.writeText(text);toast('Copied')}catch(e){toast('Copy was blocked. Select the text and press Ctrl+C.')}}
+const ord=(a,b)=>(a.order??0)-(b.order??0)||String(a.platform).localeCompare(b.platform);
+const dayPosts=d=>posts.filter(p=>p.date===d).sort(ord);
+const weekDates=()=>[...Array(7)].map((_,i)=>addDays(weekStart,i));
+const isDone=p=>p.status==='posted';
+function find(id){return posts.find(p=>p.id===id)}
+
+function pickDefault(){
+ const dates=[...new Set(posts.map(p=>p.date))].sort();
+ if(dates.includes(today))return today;
+ return dates.find(d=>d>today)||dates[dates.length-1]||today;
+}
+function ring(pct,label,size=92){
+ const r=40,c=2*Math.PI*r;
+ return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="10"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="url(#g1)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-pct/100)}"/><defs><linearGradient id="g1"><stop offset="0" stop-color="#ff5a1f"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient></defs></svg><div class="n"><div>${Math.round(pct)}%<small>${esc(label)}</small></div></div>`;
+}
+
+// ---------- dashboard tiles
+function renderHero(){
+ const d=parse(sel),ps=dayPosts(sel),done=ps.filter(isDone).length;
+ $('h_label').textContent=sel===today?'Today':(sel<today?'Earlier':'Coming up')+' · '+DAYS[d.getDay()];
+ $('h_date').innerHTML=`<span>${MON[d.getMonth()].toUpperCase()}</span><b>${d.getDate()}</b>`;
+ const h=new Date().getHours();
+ $('h_hello').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', Marwan.';
+ $('h_sub').textContent=ps.length?`${ps.length} post${ps.length>1?'s':''} planned, ${done} posted`:'Nothing planned for this day';
+ const wp=posts.filter(p=>weekDates().includes(p.date)),wd=wp.filter(isDone).length,pct=wp.length?wd/wp.length*100:0;
+ $('h_ring').innerHTML=ring(pct,'week');
+ $('h_pct').textContent=`${wd} of ${wp.length} posts`;
+ $('h_bar').style.width=pct+'%';
+}
+function renderNext(){
+ const up=posts.filter(p=>!isDone(p)&&p.date>=today).sort((a,b)=>a.date.localeCompare(b.date)||ord(a,b))[0]||posts.filter(p=>!isDone(p)).sort((a,b)=>a.date.localeCompare(b.date))[0];
+ if(!up){$('n_when').textContent='';$('n_body').innerHTML=`<h3>All caught up</h3><p>Every planned post is marked as posted.</p>`;return}
+ $('n_when').textContent=up.date===today?'Today':longDate(up.date);
+ $('n_body').innerHTML=`<div class="badges" style="margin-bottom:8px"><span class="badge ${up.platform==='Instagram'?'ig':'tt'}">${esc(up.platform)}</span><span class="badge">${esc(up.format)}</span></div><h3>${esc(up.title)}</h3><p>${esc(up.hook||'')}</p><div class="row"><button class="primary" data-post="${esc(up.id)}">Post with Claude</button><button data-open="${esc(up.id)}">Open post</button></div>`;
+}
+function renderCheck(){
+ const ps=dayPosts(sel);
+ $('c_count').textContent=ps.length?`${ps.filter(isDone).length}/${ps.length}`:'';
+ $('c_list').innerHTML=ps.length?ps.map(p=>`<li><button class="ci" data-toggle="${esc(p.id)}" aria-pressed="${isDone(p)}"><span class="dot${isDone(p)?' on':''}"></span><span>${esc(p.title)}<small>${esc(p.platform)} · ${esc(p.format)}</small></span></button></li>`).join(''):`<li class="clock" style="text-align:left">No posts on this day.</li>`;
+}
+function renderWeek(){
+ const s=parse(weekStart),e=parse(addDays(weekStart,6));
+ $('weeklabel').textContent=MON[s.getMonth()]+' '+s.getDate()+' to '+MON[e.getMonth()]+' '+e.getDate();
+ const max=Math.max(2,...weekDates().map(d=>dayPosts(d).length));
+ $('bars').innerHTML=weekDates().map((d,i)=>{const ps=dayPosts(d),dn=ps.filter(isDone).length;
+  return `<button class="bcol${d===sel?' sel':''}${d===today?' today':''}" data-d="${d}" aria-label="${esc(longDate(d))}: ${dn} of ${ps.length} posted"><span class="clock" style="font-size:11px">${dn}/${ps.length}</span><span class="bstack" style="height:${Math.max(18,ps.length/max*110)}px">${ps.length?`<i style="height:${dn/ps.length*100}%"></i>`:''}</span><b>${DOW[i]} ${parse(d).getDate()}</b></button>`}).join('');
+}
+function renderStats(){
+ const total=posts.length,done=posts.filter(isDone).length;
+ let streak=0,d=today;
+ for(let k=0;k<60;k++){const ps=dayPosts(d);if(ps.length&&ps.every(isDone))streak++;else if(d!==today)break;d=addDays(d,-1)}
+ const reels=posts.filter(p=>p.format==='Reel').length,car=posts.filter(p=>p.format==='Carousel').length;
+ $('stats').innerHTML=`<div class="stat"><div class="v o">${done}</div><div class="l">posted</div></div><div class="stat"><div class="v">${total-done}</div><div class="l">to post</div></div><div class="stat"><div class="v o">${streak}</div><div class="l">day streak</div></div><div class="stat"><div class="v">${reels}<span style="font-size:20px;color:var(--mute)"> / ${car}</span></div><div class="l">reels / carousels</div></div>`;
+}
+function renderSplit(){
+ const wp=posts.filter(p=>weekDates().includes(p.date));
+ const ig=wp.filter(p=>p.platform==='Instagram'),tt=wp.filter(p=>p.platform!=='Instagram');
+ const igd=ig.filter(isDone).length,ttd=tt.filter(isDone).length;
+ const pctIg=wp.length?ig.length/wp.length*100:0,r=40,c=2*Math.PI*r;
+ $('split').innerHTML=`<div style="width:110px;height:110px;flex:none"><svg viewBox="0 0 100 100" style="transform:rotate(-90deg)" aria-hidden="true"><circle cx="50" cy="50" r="${r}" fill="none" stroke="#f3f1ee" stroke-width="14"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="#ff5a1f" stroke-width="14" stroke-dasharray="${c*pctIg/100} ${c}"/></svg></div><div class="legend"><span><i style="background:#ff5a1f"></i>Instagram: ${igd} of ${ig.length} posted</span><span><i style="background:#f3f1ee"></i>TikTok: ${ttd} of ${tt.length} posted</span><span class="clock" style="text-align:left">${wp.length} posts this week</span></div>`;
+}
+
+// ---------- post cards
+function mediaHtml(p){
+ const all=(p.media||[]).map((x,i)=>({...x,i}));if(!all.length)return '';
+ const vids=all.filter(x=>x.kind==='video'),imgs=all.filter(x=>x.kind!=='video');
+ const vh=vids.map((v,k)=>`<div><p class="label">${k===0?'Video, ready to post':'Earlier version'}${v.voiced?' (voiced)':''}</p>${k===0?`<video controls playsinline preload="metadata" data-mid="${esc(v.id)}"${v.poster?` data-mposter="${esc(v.poster)}"`:''}></video>`:''}<div class="row" style="margin-top:8px"><button class="${k===0?'primary':'small'}" data-dl="${esc(p.id)}" data-i="${v.i}">${k===0?'Download video':'Download '+esc(v.name)}</button></div></div>`).join('');
+ const ih=imgs.length?`<div><p class="label">Slides, ready to post (1080 x 1350)</p><div class="media">${imgs.map((x,n)=>`<figure><img data-mid="${esc(x.id)}" alt="Slide ${n+1}"><figcaption>${n+1}</figcaption><button class="dl" data-dl="${esc(p.id)}" data-i="${x.i}" aria-label="Download slide ${n+1}">Save</button></figure>`).join('')}</div><div class="row" style="margin-top:8px"><button class="primary" data-zip="${esc(p.id)}">Download all ${imgs.length} slides (ZIP)</button></div></div>`:'';
+ return vh+ih;
+}
+function card(p){
+ const ig=p.platform==='Instagram',posted=isDone(p);
+ const slides=(p.slides||[]).map((s,i)=>`<li><span class="num">${i+1}</span><div>${esc(s.text)}</div><button class="small" data-copy-slide="${esc(p.id)}" data-i="${i}" aria-label="Copy slide ${i+1} text">Copy</button></li>`).join('');
+ const shots=(p.shots||[]).map(s=>`<div class="shot"><span class="t">${esc(s.time)}</span><div>${s.onScreen?`<p>${esc(s.onScreen)}</p>`:''}${s.voiceover?`<p class="clock" style="text-align:left">Voice: ${esc(s.voiceover)}</p>`:''}</div></div>`).join('');
+ const link=/^https:\/\//.test(p.productUrl||'')?` <a href="${esc(p.productUrl)}" target="_blank" rel="noopener">Product page</a>`:'';
+ const kind=(p.media||[]).some(x=>x.kind==='video')&&!(p.media||[]).some(x=>x.kind!=='video')?'video':'slides';
+ return `<article class="tile card${posted?' isposted':''}" id="card_${esc(p.id)}">
+  <div class="badges"><span class="badge ${ig?'ig':'tt'}">${esc(p.platform)}</span><span class="badge">${esc(p.format)}</span>${p.length?`<span class="badge">${esc(p.length)}</span>`:''}${posted?`<span class="badge ok">Posted</span>`:''}</div>
+  <h3>${esc(p.title)}</h3>
+  ${p.product?`<p class="clock" style="text-align:left;margin:-8px 0 0">${esc(p.product)}${link}</p>`:''}
+  ${mediaHtml(p)}
+  ${p.hook?`<div><p class="label">Hook</p><p class="hook">${esc(p.hook)}</p></div>`:''}
+  <div><p class="label">Caption</p><textarea id="cap_${esc(p.id)}" data-field="caption" data-id="${esc(p.id)}" rows="7">${esc(p.caption)}</textarea></div>
+  <div><p class="label">Hashtags</p><textarea id="tag_${esc(p.id)}" data-field="hashtags" data-id="${esc(p.id)}" rows="2">${esc(p.hashtags)}</textarea><div class="saved" id="sv_${esc(p.id)}"></div></div>
+  <div class="postbox">
+   <div class="row"><button class="primary" data-post="${esc(p.id)}">Post with Claude</button><button class="small" data-copyreq="${esc(p.id)}">Copy request</button></div>
+   <p>Sends this post to Claude, who opens ${ig?'Instagram':'TikTok'} in Chrome on your laptop, adds the ${kind}, caption and hashtags, and asks you before it publishes. Or post it yourself: <a href="${ig?'https://www.instagram.com/':'https://www.tiktok.com/upload'}" target="_blank" rel="noopener">open ${ig?'Instagram':'TikTok'}</a>.</p>
+  </div>
+  <div class="postbox reelbox">
+   <p class="label">Reel voice script</p>
+   <textarea id="rs_${esc(p.id)}" data-field="reelScript" data-id="${esc(p.id)}" rows="5" placeholder="One line per scene. Leave empty and Claude writes it. Extras: what it says || what the screen shows || picture word">${esc(p.reelScript||'')}</textarea>
+   <div class="row"><button class="primary" data-reel="${esc(p.id)}">${p.reelMadeAt?'Make the reel again':'Make reel with Claude'}</button><button class="small" data-reelfile="${esc(p.id)}">Download for Reel Maker</button></div>
+   <p>${p.reelMadeAt?`Voiced reel made ${esc(new Date(p.reelMadeAt).toLocaleString())}. It's the first video above. `:''}A free voice reads the script, each scene starts on the beat, and the words light up as they're spoken. Edit the script, then press the button again for a new version. On your laptop: put the downloaded file in Reel Maker's in folder and run make_reels.bat.</p>
+  </div>
+  <div class="row">
+   <button data-copy-all="${esc(p.id)}">Copy caption + hashtags</button>
+   <button class="${posted?'done':''}" data-toggle="${esc(p.id)}">${posted?'Posted ✓ (undo)':'Mark as posted'}</button>
+   <button class="small" data-del="${esc(p.id)}">${deleting===p.id?'Tap again to delete':'Delete'}</button>
+  </div>
+  ${posted&&p.postedAt?`<p class="clock" style="text-align:left;margin:0">Posted ${esc(new Date(p.postedAt).toLocaleString())}</p>`:''}
+  ${slides?`<details><summary class="label" style="cursor:pointer">Slide text</summary><ol class="slides">${slides}</ol></details>`:''}
+  ${shots?`<details><summary class="label" style="cursor:pointer">What the video shows</summary>${shots}</details>`:''}
+  ${p.notes?`<div><p class="label">Tips</p><div class="notes">${esc(p.notes)}</div></div>`:''}
+ </article>`;
+}
+function renderDay(){
+ if(!posts.length){$('day').innerHTML=loaded?`<div class="empty"><h2>No posts saved yet</h2><p class="clock" style="text-align:left">Ask Claude to plan your posts and they'll show up here by day, or add one yourself.</p></div>`:'';$('d_title').textContent='Posts';return}
+ const ps=dayPosts(sel);
+ $('d_title').textContent=longDate(sel);
+ $('day').innerHTML=ps.length?`<div class="cards">${ps.map(card).join('')}</div>`:`<p class="clock" style="text-align:left">Nothing planned for this day.</p>`;
+}
+function renderWeekView(){
+ const s=parse(weekStart),e=parse(addDays(weekStart,6));
+ $('wk_label').textContent=MON[s.getMonth()]+' '+s.getDate()+' to '+MON[e.getMonth()]+' '+e.getDate();
+ $('wk_list').innerHTML=weekDates().map(d=>{const ps=dayPosts(d),dt=parse(d);
+  return `<div class="wkday"><h4>${MON[dt.getMonth()].toUpperCase()} ${dt.getDate()}<small>${DAYS[dt.getDay()]}</small></h4><div class="wkposts">${ps.length?ps.map(p=>`<button class="ci" data-open="${esc(p.id)}"><span class="dot${isDone(p)?' on':''}"></span><span>${esc(p.title)}<small>${esc(p.platform)} · ${esc(p.format)}${isDone(p)?' · posted':''}</small></span></button>`).join(''):'<span class="clock" style="text-align:left">Nothing planned</span>'}</div></div>`}).join('');
+}
+function render(){
+ if(!sel){renderClips();return}
+ renderHero();renderNext();renderCheck();renderWeek();renderStats();renderSplit();renderDay();renderWeekView();renderClips();snap();
+}
+function setView(v){view=v;for(const k of ['today','week','clips','add']){$('v_'+k).classList.toggle('hide',k!==v);$('t_'+k).setAttribute('aria-selected',String(k===v))}if(v==='add')$('f_date').value=$('f_date').value||sel||today;snap()}
+
+// ---------- clipping
+const CL_STATUS={needs_footage:['Needs footage',''],waiting:['Waiting for your OK','wait'],approved:['OK given, posting','wait'],posted:['Posted','ok'],submitted:['Submitted to Content Rewards','ok'],rejected:['Not using','']};
+const campOf=c=>camps.find(x=>x.id===c.campaign)||{};
+const safeUrl=u=>/^https:\/\/contentrewards\.com\//.test(u||'')?u:'';
+function clipMedia(c){
+ const m=(c.media||[])[0];if(!m)return '';
+ return `<div><p class="label">Clip, ready to post</p><video controls playsinline preload="metadata" data-mid="${esc(m.id)}"${m.poster?` data-mposter="${esc(m.poster)}"`:''}></video><div class="row" style="margin-top:8px"><button class="primary" data-cdl="${esc(c.id)}">Download clip</button></div></div>`;
+}
+function clipCard(c){
+ const k=campOf(c),st=CL_STATUS[c.status]||[c.status,''],ig=c.platform==='Instagram';
+ const rules=[...(k.rules||[]),...(c.rules||[])];
+ const shots=(c.shots||[]).map(s=>`<div class="shot"><span class="t">${esc(s.time)}</span><div>${s.onScreen?`<p>${esc(s.onScreen)}</p>`:''}${s.visual?`<p class="clock" style="text-align:left">${esc(s.visual)}</p>`:''}</div></div>`).join('');
+ let actions='';
+ if(c.status==='needs_footage')actions=`<div class="postbox"><div class="row"><button class="primary" data-cmake="${esc(c.campaign)}">I joined, make clips</button></div><p>This clip is a plan. It needs the brand's footage, which unlocks when you join the campaign on Content Rewards.</p></div>`;
+ else if(c.status==='waiting'||c.status==='approved')actions=`<div class="postbox"><div class="row"><button class="primary" data-cok="${esc(c.id)}">OK, post it with Claude</button><button class="small" data-creq="${esc(c.id)}">Copy request</button><button class="small" data-cno="${esc(c.id)}">Not this one</button></div><p>Claude posts this clip to ${ig?'Instagram':'TikTok'} through Chrome on the same account as your planner posts, and asks you before it publishes. Then you submit the post link on Content Rewards.</p></div>`;
+ else if(c.status==='posted')actions=`<div class="row"><button class="primary" data-csub="${esc(c.id)}">I submitted it on Content Rewards</button></div>`;
+ return `<article class="tile card" id="clip_${esc(c.id)}">
+  <div class="badges"><span class="badge ${st[1]}">${esc(st[0])}</span><span class="badge ${ig?'ig':'tt'}">${esc(c.platform)}</span>${c.length?`<span class="badge">${esc(c.length)}</span>`:''}<span class="badge">${esc(k.name||c.campaign)}</span></div>
+  <h3>${esc(c.title)}</h3>
+  ${clipMedia(c)}
+  ${c.hook?`<div><p class="label">Hook (first 2 seconds)</p><p class="hook">${esc(c.hook)}</p></div>`:''}
+  ${shots?`<details${c.media&&c.media.length?'':' open'}><summary class="label" style="cursor:pointer">Clip plan</summary>${shots}</details>`:''}
+  <div><p class="label">Caption</p><textarea id="ccap_${esc(c.id)}" data-cfield="caption" data-id="${esc(c.id)}" rows="5">${esc(c.caption)}</textarea></div>
+  <div><p class="label">Hashtags and tags</p><textarea id="ctag_${esc(c.id)}" data-cfield="hashtags" data-id="${esc(c.id)}" rows="2">${esc(c.hashtags)}</textarea><div class="saved" id="csv_${esc(c.id)}"></div></div>
+  ${rules.length?`<details open><summary class="label" style="cursor:pointer">Campaign rules to follow (from the campaign page)</summary><ul class="rules">${rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></details>`:''}
+  ${actions}
+  ${c.postedAt?`<p class="clock" style="text-align:left;margin:0">Posted ${esc(new Date(c.postedAt).toLocaleString())}</p>`:''}
+  ${c.notes?`<div><p class="label">Tips</p><div class="notes">${esc(c.notes)}</div></div>`:''}
+  <div class="row">${c.status!=='posted'&&c.status!=='submitted'?`<button class="small" data-cposted="${esc(c.id)}">Mark as posted</button>`:''}<button class="small" data-copyc="${esc(c.id)}">Copy caption + tags</button></div>
+ </article>`;
+}
+function campCard(k){
+ const fit={best:['Best fit','best'],good:['Good fit','good'],no:['Not for this account','no']}[k.fit]||['',''];
+ const url=safeUrl(k.url);
+ const rates=(k.rates||[]).map(r=>`<div class="rate">${esc(r.platform)}<b>${esc(r.cpm)}</b>per 1K views · min ${esc(r.min)} · max ${esc(r.max)} per clip</div>`).join('');
+ return `<article class="tile camp${k.fit==='no'?' dim':''}" id="camp_${esc(k.id)}">
+  <div class="row" style="justify-content:space-between"><div class="row"><span class="rank">#${esc(k.rank)}</span><div><h3 style="margin:0;font-size:20px;line-height:1.2">${esc(k.name)}</h3><span class="clock" style="text-align:left">${esc(k.agency||'')}${k.type?' · '+esc(k.type):''}</span></div></div>${fit[0]?`<span class="fit ${fit[1]}">${fit[0]}</span>`:''}</div>
+  <p style="margin:0">${esc(k.summary||'')}</p>
+  ${k.why?`<p class="clock" style="text-align:left;margin:0">${esc(k.why)}</p>`:''}
+  ${rates?`<div class="rates">${rates}</div>`:''}
+  <p class="clock" style="text-align:left;margin:0">${esc(k.budget||'')}${k.checked?' · checked '+esc(k.checked):''}</p>
+  ${(k.rules||[]).length?`<details><summary class="label" style="cursor:pointer">Rules on the campaign page</summary><ul class="rules">${k.rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></details>`:''}
+  ${(k.watch||[]).length?`<div><p class="label">Watch out</p><ul class="rules warn">${k.watch.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`:''}
+  <div class="row">${url?`<a class="btnlink" href="${esc(url)}" target="_blank" rel="noopener">Open on Content Rewards</a>`:''}${k.fit!=='no'?`<button class="primary" data-cmake="${esc(k.id)}">I joined, make clips</button>`:''}<button class="small ${k.joined?'done':''}" data-cjoin="${esc(k.id)}">${k.joined?'Joined ✓ (undo)':'Mark as joined'}</button></div>
+ </article>`;
+}
+function renderClips(){
+ if(!$('cl_clips'))return;
+ const open=clips.filter(c=>['needs_footage','waiting','approved'].includes(c.status));
+ const waiting=clips.filter(c=>c.status==='waiting').length,posted=clips.filter(c=>c.status==='posted'||c.status==='submitted').length;
+ $('cl_stats').innerHTML=`<div class="stat"><div class="v o">${waiting}</div><div class="l">waiting for OK</div></div><div class="stat"><div class="v">${open.length-waiting}</div><div class="l">clip plans</div></div><div class="stat"><div class="v">${posted}</div><div class="l">posted</div></div>`;
+ const asof=camps.map(k=>k.checked).filter(Boolean).sort().pop();
+ $('cl_asof').textContent=asof?'checked '+asof:'';
+ const F=[['open','To do'],['waiting','Waiting for OK'],['posted','Posted'],['all','All']];
+ $('cl_filter').innerHTML=F.map(([k,l])=>`<button data-cfilter="${k}" aria-pressed="${clipFilter===k}">${l}</button>`).join('');
+ const list=clips.filter(c=>clipFilter==='all'?true:clipFilter==='open'?open.includes(c):clipFilter==='waiting'?c.status==='waiting':(c.status==='posted'||c.status==='submitted')).sort((a,b)=>(campOf(a).rank??99)-(campOf(b).rank??99)||(a.order??0)-(b.order??0));
+ $('cl_clips').innerHTML=list.length?`<div class="cards">${list.map(clipCard).join('')}</div>`:`<p class="clock" style="text-align:left">${loaded?'No clips here yet.':''}</p>`;
+ const ks=[...camps].sort((a,b)=>(a.rank??99)-(b.rank??99));
+ $('cl_camps').innerHTML=ks.length?`<div class="cards">${ks.map(campCard).join('')}</div>`:`<p class="clock" style="text-align:left">${loaded?'No campaigns saved yet. Press "Find campaigns again".':''}</p>`;
+}
+async function csave(col,id,fields){
+ if(!db){toast('Saving needs you signed in.');return false}
+ try{await db.doc(col+'/'+id).update(fields);return true}catch(e){toast('Could not save: '+(e.message||e));return false}
+}
+function clipPostText(c){
+ const k=campOf(c),files=(c.media||[]).map(x=>x.name).join(', ');
+ return `I approve this clip. Please post it to ${c.platform} through Chrome on my laptop, on the same account as my aitracker.shop planner posts. Ask me before you press the final publish button, then give me the post link so I can submit it on Content Rewards.\n\nClip: ${c.title} (id ${c.id})\nCampaign: ${k.name||c.campaign}\nFile from Post Planner: ${files||'none yet'}\n\nCaption:\n${$('ccap_'+c.id)?.value??c.caption}\n\nHashtags and tags:\n${$('ctag_'+c.id)?.value??c.hashtags}\n\nFollow the campaign rules saved on the clip in Post Planner.`;
+}
+function makeText(k){
+ return `I joined the Content Rewards campaign "${k.name}" (campaign id ${k.id} in Post Planner). Please make the clips for it the free way and save them in Post Planner's Clips tab as "Waiting for my OK". Use only the footage the campaign provides. I'll send you the footage files or links from the campaign's reference materials, plus its full rules. Don't post anything.`;
+}
+function findText(){
+ const have=camps.map(k=>k.name).join('; ');
+ return `Please search Content Rewards (contentrewards.com) again for the clipping campaigns that best fit aitracker.shop (AI tools, prompts, n8n automations, digital products) and that pay for Instagram or TikTok. Update the campaigns in Post Planner's Clips tab with each campaign's rules, rates and budget left, and add clip plans for the best ones. Campaigns already saved: ${have||'none'}. Don't sign in, join anything or post anything.`;
+}
+async function sendClaude(text,el,okMsg){
+ if(!cmts){copy(text);toast('Copied. Paste it into your chat with Claude.');return}
+ try{if(await cmts.canSendToClaude()!=='available'){copy(text);toast('Copied. Paste it into your chat with Claude.');return}
+  const anchor=await cmts.anchorFor(el);await cmts.sendToClaude({anchor,text:text.slice(0,3900)});toast(okMsg);
+ }catch(err){copy(text);toast(err&&err.code==='consent_required'?'Allow comments for this page, or paste the copied request into your chat.':'Could not send. Copied the request so you can paste it into your chat.')}
+}
+async function clipClick(b){
+ if(b.dataset.cfilter){clipFilter=b.dataset.cfilter;renderClips();return true}
+ if(b.id==='cl_find'){b.disabled=true;await sendClaude(findText(),b.closest('.tile'),'Saved for the next Claude check. Updated campaigns will show up here.');b.disabled=false;return true}
+ if(b.dataset.cmake){const k=camps.find(x=>x.id===b.dataset.cmake)||{id:b.dataset.cmake,name:b.dataset.cmake};b.disabled=true;await sendClaude(makeText(k),b.closest('.tile'),'Saved for the next Claude check. Send the footage in your chat.');b.disabled=false;return true}
+ if(b.dataset.cok){const c=clips.find(x=>x.id===b.dataset.cok);if(!c)return true;b.disabled=true;await csave('clips',c.id,{status:'approved',approvedAt:new Date().toISOString(),caption:$('ccap_'+c.id).value,hashtags:$('ctag_'+c.id).value});await sendClaude(clipPostText(c),$('clip_'+c.id)||document.querySelector('.chead'),'Saved for the next Claude check. It will ask you before anything is published.');b.disabled=false;return true}
+ if(b.dataset.creq){copy(clipPostText(clips.find(x=>x.id===b.dataset.creq)));return true}
+ if(b.dataset.cno){if(await csave('clips',b.dataset.cno,{status:'rejected'}))toast('Set aside');return true}
+ if(b.dataset.cposted){if(await csave('clips',b.dataset.cposted,{status:'posted',postedAt:new Date().toISOString()}))toast('Marked as posted. Submit the link on Content Rewards.');return true}
+ if(b.dataset.csub){if(await csave('clips',b.dataset.csub,{status:'submitted',submittedAt:new Date().toISOString()}))toast('Nice, marked as submitted');return true}
+ if(b.dataset.cjoin){const k=camps.find(x=>x.id===b.dataset.cjoin);if(k&&await csave('campaigns',k.id,{joined:!k.joined}))toast(k.joined?'Marked as not joined':'Marked as joined');return true}
+ if(b.dataset.copyc){const c=clips.find(x=>x.id===b.dataset.copyc);const t=$('ctag_'+c.id).value;copy($('ccap_'+c.id).value+(t?'\n\n'+t:''));return true}
+ if(b.dataset.cdl){const c=clips.find(x=>x.id===b.dataset.cdl),x=c.media[0];b.disabled=true;try{await saveFile(x.name,await getBlob(x.id))}catch(err){toast('Could not get the file')}b.disabled=false;return true}
+ return false;
+}
+
+// ---------- actions
+async function save(id,fields){
+ if(!db){toast('Saving needs you signed in.');return false}
+ try{await db.doc('posts/'+id).update(fields);return true}catch(e){toast('Could not save: '+(e.message||e));return false}
+}
+function getBlob(id){return PP.getBlob(id)}
+async function saveFile(name,data){
+ if(!dlns){toast('Downloads are not available in this view.');return}
+ try{await dlns.save({filename:name,data});toast('Saved '+name)}catch(e){if(e&&e.code==='declined')return;toast('Could not save: '+(e&&e.message||e))}
+}
+function loadZip(){return JSZipP||(JSZipP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=()=>res(window.JSZip);sc.onerror=rej;document.head.appendChild(sc)}))}
+function requestText(p){
+ const files=(p.media||[]).map(x=>x.name).join(', ');
+ return `Please post this to ${p.platform} through Chrome on my laptop, where I'm signed in to the account for aitracker.shop. Ask me before you press the final publish button.\n\nPost: ${p.title} (${p.date}, ${p.platform} ${p.format}, id ${p.id})\nFiles from Post Planner: ${files||'none'}\n\nCaption:\n${$('cap_'+p.id)?.value??p.caption}\n\nHashtags:\n${$('tag_'+p.id)?.value??p.hashtags}`;
+}
+function reelText(p){
+ const script=($('rs_'+p.id)?.value??p.reelScript??'').trim();
+ return `Please make a voiced reel for Post Planner post ${p.id} (${p.title}) with the free Reel Maker in the project folder (reelmaker/CLAUDE-HOWTO.md). ${script?'Use the voice script saved on the post.':'The voice script is empty: write one from the post\'s facts first and save it to the post.'} Add the finished video to the post's media as the first video. Don't post anything and don't use paid voice or video tools.`;
+}
+function reelFile(p){
+ const keys=['title','platform','format','hook','product','productUrl','shots','slides','caption','reelScript','reelStyle'];
+ const o={id:p.id};for(const k of keys)if(p[k]!=null)o[k]=p[k];
+ const rs=$('rs_'+p.id);if(rs)o.reelScript=rs.value;
+ return new Blob([JSON.stringify(o,null,1)],{type:'application/json'});
+}
+function nextWeekRange(){
+ const dates=posts.map(p=>p.date).sort(),last=dates[dates.length-1]||today;
+ const start=addDays(startOfWeek(last>today?last:today),7);return [start,addDays(start,6)];
+}
+function planText(){
+ const [a,b]=nextWeekRange();
+ const used=[...new Set(posts.map(p=>p.product).filter(Boolean))].join('; ');
+ return `Please plan next week's posts for aitracker.shop and save them into Post Planner: ${longDate(a)} to ${longDate(b)}. Same mix as before: each day one Instagram post (carousel or reel) and one TikTok reel, built only from what the site says now, with prices from each product page. Make the slides and videos the same free way and add them to each post. Products already used: ${used||'none'}. Pick different products or angles where you can. Don't post anything.`;
+}
+function openPost(id){const p=find(id);if(!p)return;sel=p.date;weekStart=startOfWeek(sel);setView('today');render();requestAnimationFrame(()=>$('card_'+id)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}))}
+
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(await clipClick(b))return;
+ if(b.dataset.d){sel=b.dataset.d;deleting=null;render();return}
+ if(b.id==='planbtn'){const t=planText();
+  if(!cmts){copy(t);toast('Copied. Paste it into your chat with Claude.');return}
+  b.disabled=true;
+  try{if(await cmts.canSendToClaude()!=='available'){copy(t);toast('Copied. Paste it into your chat with Claude.')}
+   else{const anchor=await cmts.anchorFor(document.querySelector('.week'));await cmts.sendToClaude({anchor,text:t.slice(0,3900)});toast('Saved for the next Claude check. The new week will show up here when it is ready.')}
+  }catch(err){copy(t);toast('Could not send. Copied the request so you can paste it into your chat.')}
+  b.disabled=false;return}
+ if(b.dataset.open){openPost(b.dataset.open);return}
+ if(b.dataset.copyAll){const p=find(b.dataset.copyAll);const cap=$('cap_'+p.id).value,tag=$('tag_'+p.id).value;copy(cap+(tag?'\n\n'+tag:''));return}
+ if(b.dataset.dl){const p=find(b.dataset.dl),x=p.media[+b.dataset.i];b.disabled=true;try{await saveFile(x.name,await getBlob(x.id))}catch(err){toast('Could not get the file')}b.disabled=false;return}
+ if(b.dataset.zip){const p=find(b.dataset.zip);b.disabled=true;const old=b.textContent;b.textContent='Preparing…';try{const JSZip=await loadZip();const z=new JSZip();for(const x of p.media.filter(x=>x.kind!=='video'))z.file(x.name,await getBlob(x.id));await saveFile(p.id+'-slides.zip',await z.generateAsync({type:'blob'}))}catch(err){toast('Could not build the ZIP')}b.textContent=old;b.disabled=false;return}
+ if(b.dataset.copyreq){copy(requestText(find(b.dataset.copyreq)));return}
+ if(b.dataset.reel){const p=find(b.dataset.reel);b.disabled=true;const rs=$('rs_'+p.id);if(rs&&rs.value!==(p.reelScript||''))await save(p.id,{reelScript:rs.value});await sendClaude(reelText(p),b.closest('.tile'),'Saved for the next Claude check. The reel will show up on this post.');b.disabled=false;return}
+ if(b.dataset.reelfile){const p=find(b.dataset.reelfile);await saveFile(p.id+'.json',reelFile(p));return}
+ if(b.dataset.post){const p=find(b.dataset.post);
+  if(!cmts){copy(requestText(p));toast('Copied. Paste it into your chat with Claude.');return}
+  b.disabled=true;
+  try{const st=await cmts.canSendToClaude();
+   if(st!=='available'){copy(requestText(p));toast('Copied. Paste it into your chat with Claude.');b.disabled=false;return}
+   const anchor=await cmts.anchorFor(b.closest('.tile'));
+   await cmts.sendToClaude({anchor,text:requestText(p).slice(0,3900)});
+   toast('Saved for the next Claude check. It will ask you before anything is published.');
+  }catch(err){copy(requestText(p));toast(err&&err.code==='consent_required'?'Allow comments for this page, or paste the copied request into your chat.':'Could not send. Copied the request so you can paste it into your chat.')}
+  b.disabled=false;return}
+ if(b.dataset.copySlide){const p=find(b.dataset.copySlide);copy(p.slides[+b.dataset.i].text);return}
+ if(b.dataset.toggle){const p=find(b.dataset.toggle);const on=!isDone(p);b.disabled=true;if(await save(p.id,{status:on?'posted':'ready',postedAt:on?new Date().toISOString():null}))toast(on?'Nice, marked as posted':'Marked as not posted');b.disabled=false;return}
+ if(b.dataset.del){const id=b.dataset.del;if(deleting!==id){deleting=id;renderDay();return}deleting=null;try{await db.doc('posts/'+id).delete();toast('Deleted')}catch(err){toast('Could not delete')}return}
+});
+document.addEventListener('change',async e=>{
+ const t=e.target;
+ if(t.dataset.cfield){if(await csave('clips',t.dataset.id,{[t.dataset.cfield]:t.value})){const s=$('csv_'+t.dataset.id);if(s){s.textContent='Saved';setTimeout(()=>s.textContent='',1500)}}return}
+ if(!t.dataset.field)return;
+ if(await save(t.dataset.id,{[t.dataset.field]:t.value})){const s=$('sv_'+t.dataset.id);if(s){s.textContent='Saved';setTimeout(()=>s.textContent='',1500)}}
+});
+$('t_today').onclick=()=>setView('today');
+$('t_week').onclick=()=>setView('week');
+$('t_add').onclick=()=>setView('add');
+$('t_clips').onclick=()=>setView('clips');
+$('prev').onclick=()=>{weekStart=addDays(weekStart,-7);sel=weekStart;render()};
+$('next').onclick=()=>{weekStart=addDays(weekStart,7);sel=weekStart;render()};
+$('todaybtn').onclick=()=>{sel=today;weekStart=startOfWeek(today);render()};
+$('addform').addEventListener('submit',async e=>{
+ e.preventDefault();if(!db){toast('Saving needs you signed in.');return}
+ const date=$('f_date').value,platform=$('f_platform').value;
+ const id=date+'-'+(platform==='Instagram'?'ig':'tt')+'-'+Date.now().toString(36);
+ const doc={date,platform,format:$('f_format').value,title:$('f_title').value.trim(),hook:$('f_hook').value.trim(),caption:$('f_caption').value,hashtags:$('f_tags').value,notes:$('f_notes').value,status:'ready',postedAt:null,order:platform==='Instagram'?1:2,createdAt:new Date().toISOString()};
+ try{await db.doc('posts/'+id).set(doc);e.target.reset();sel=date;weekStart=startOfWeek(date);toast('Post saved');setView('today')}catch(err){toast('Could not save the post')}
+});
+function tick(){const d=new Date();$('clock').innerHTML=`${esc(DAYS[d.getDay()])}<br>${esc(d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}`}
+tick();setInterval(tick,30000);
+
+function snap(){self.claude?.hot?.snapshot(()=>({sel,weekStart,view}))}
+
+function icon(){
+ const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#ff8a3d');g.addColorStop(1,'#ff5a1f');
+ x.fillStyle='#0b0b0d';x.beginPath();x.roundRect(8,8,240,240,52);x.fill();
+ x.fillStyle=g;x.beginPath();x.roundRect(52,52,152,152,34);x.fill();
+ x.strokeStyle='#1a0a03';x.lineWidth=16;x.lineJoin='round';x.lineCap='round';x.beginPath();x.moveTo(92,130);x.lineTo(118,156);x.lineTo(166,100);x.stroke();
+ return c.toDataURL('image/png');
+}
+
+function boot(state){
+ sel=state?.sel||null;weekStart=state?.weekStart||null;
+ if(!weekStart){weekStart=startOfWeek(today);sel=sel||today}
+ setView(state?.view||'today');render();
+ const timer=setTimeout(()=>{if(!loaded)$('status').textContent='Still loading. Check your connection.'},10000);
+ window.claude?.use('db').then(d=>{
+  db=d;
+  if(!db){clearTimeout(timer);$('status').textContent='Sign in to see your posts.';return}
+  let first=true;
+  db.collection('posts').onSnapshot(s=>{
+   posts=s.docs.map(x=>({id:x.id,...x.data()}));
+   if(s.metadata?.fromCache&&!posts.length)return;
+   loaded=true;clearTimeout(timer);$('status').textContent='';$('status').classList.add('hide');
+   if(first&&!state?.sel){sel=pickDefault();weekStart=startOfWeek(sel)}
+   first=false;render();
+  },err=>{clearTimeout(timer);$('status').textContent='Could not load posts: '+(err.message||err)});
+  db.collection('campaigns').onSnapshot(s=>{camps=s.docs.map(x=>({id:x.id,...x.data()}));renderClips()},()=>{});
+  db.collection('clips').onSnapshot(s=>{clips=s.docs.map(x=>({id:x.id,...x.data()}));renderClips()},()=>{});
+ });
+ window.claude?.use('downloads').then(d=>{dlns=d});
+ window.claude?.use('comments').then(c=>{cmts=c});
+ window.claude?.use('desktop').then(async desk=>{
+  if(desk?.app?.dock){try{await desk.app.dock.setIcon(icon())}catch(e){}return}
+  const st=await desk?.install?.state?.().catch(()=>null);
+  const box=$('installbox');
+  const offer=s=>{
+   box.innerHTML='';
+   if(s==='available'||(s==='installed'&&desk.install.open)){
+    const b=document.createElement('button');b.className='primary small';
+    b.textContent=s==='installed'?'Open the app':'Install as Windows app';
+    b.onclick=()=>desk.install[s==='installed'?'open':'request']().then(r=>{if(r==='installed')offer('installed')},()=>{});
+    box.appendChild(b);
+   }
+  };
+  offer(st);
+ });
+}
+const h=window.claude?.hot;
+h?.ready?h.ready(boot):boot(h?.data??{});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+/* Website additions: sign-in screen, requests panel, phone safe areas */
+.hide{display:none!important}
+body{padding-bottom:env(safe-area-inset-bottom)}
+#ppgate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:radial-gradient(900px 500px at 20% -10%,#3a1306 0,transparent 60%),#0b0b0d}
+#ppgate .ppcard{width:min(420px,100%);background:linear-gradient(180deg,#1c1c20,#151518);border:1px solid #2a2a30;border-radius:22px;padding:24px}
+#ppgate h1{font-size:24px;margin:18px 0 6px}
+#ppgate .sub{color:#a3a0a8;font-size:14px;margin:0 0 16px}
+#ppgate form{display:grid;gap:10px}
+#ppgate input{width:100%;min-height:48px;border-radius:12px;border:1px solid #2a2a30;background:#0f0f12;padding:10px 12px;font-size:16px}
+#ppgate button{min-height:48px}
+.pperr{color:#ff8a3d;font-size:14px;min-height:20px;margin:12px 0 0}
+#reqpanel{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:grid;place-items:start center;padding:70px 14px 20px;overflow:auto}
+#reqpanel .tile{width:min(620px,100%)}
+#reqpanel .sub{color:#a3a0a8;font-size:13px;margin:0 0 12px}
+#reqpanel ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.req{display:flex;justify-content:space-between;gap:12px;border:1px solid #2a2a30;border-radius:14px;padding:10px 12px;background:#121215}
+.req.done{opacity:.75}.req.cancelled{opacity:.5}
+.req .rside{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.req .rnote{margin:6px 0 0;font-size:13px;color:#d9d6dc;white-space:pre-wrap}
+#ppinstall:empty{display:none}
+@media(max-width:720px){.right{flex-wrap:wrap;justify-content:flex-end}.right .clock{display:none}}
