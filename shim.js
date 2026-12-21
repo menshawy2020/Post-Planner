@@ -280,6 +280,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     renderInstall();
     if (!window.supabase || !cfg) { gate("<h1>Can't load</h1><p class=\"sub\">The sign-in library didn't load. Check your connection and refresh.</p>"); return; }
+    gate('<p class="sub" style="margin:16px 0 0">Opening…</p>');
     sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "pp-auth" } });
     PP.sb = sb;
     sb.auth.getSession().then(function (r) { if (r.data && r.data.session) afterSignIn(r.data.session); else showSignIn(); });
