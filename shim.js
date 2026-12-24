@@ -163,6 +163,7 @@
     if (/^I approve this clip/i.test(t)) return "clip_post";
     if (/^I joined the Content Rewards/i.test(t)) return "clips_make";
     if (/^Please search Content Rewards/i.test(t)) return "campaigns_find";
+    if (/^Please help me join the Content Rewards/i.test(t)) return "clips_join";
     return "other";
   }
   var comments = {
@@ -181,7 +182,7 @@
 
   // ---------- requests panel
   var reqs = [];
-  var KIND = { post: "Post it", reel: "Make reel", plan_week: "Plan next week", clip_post: "Post clip", clips_make: "Make clips", campaigns_find: "Find campaigns", other: "Request" };
+  var KIND = { post: "Post it", reel: "Make reel", plan_week: "Plan next week", clip_post: "Post clip", clips_make: "Make clips", clips_join: "Join campaign", campaigns_find: "Find campaigns", other: "Request" };
   var STATE = { pending: "Waiting", working: "Claude is on it", done: "Done", failed: "Couldn't finish", cancelled: "Cancelled" };
   async function loadRequests() {
     var r = await sb.from("requests").select("id,kind,post_id,status,note,created_at,done_at").order("created_at", { ascending: false }).limit(40);

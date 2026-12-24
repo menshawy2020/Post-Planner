@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="pp.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
 <script src="config.js?v=1"></script>
-<script src="shim.js?v=2"></script>
+<script src="shim.js?v=3"></script>
 <title>Post Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -156,6 +156,11 @@ ul.rules.warn li::marker{color:var(--acc)}
 .chips button{min-height:36px;padding:5px 12px;font-size:13px;border-radius:99px}
 .chips button[aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--ink)}
 .btnlink{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;border:1px solid var(--line);background:var(--tile2);border-radius:12px;font-weight:600;color:var(--ink);text-decoration:none}
+.cfil{grid-column:span 12}
+.cfil .opts{display:flex;flex-wrap:wrap;gap:8px}
+.cfil label.opt{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-height:44px;cursor:pointer;font-size:14px}
+.cfil label.opt input{width:18px;height:18px;min-height:0;accent-color:var(--acc)}
+.okline{font-size:13px;color:var(--ok);margin:0}
 .badge.wait{background:rgba(255,90,31,.22);color:var(--acc2)}
 @media(max-width:1100px){.chead,.chow{grid-column:span 12}}
 @media(max-width:1100px){.hero,.week{grid-column:span 7}.next,.split{grid-column:span 5}.check,.stats{grid-column:span 6}}
@@ -228,12 +233,18 @@ ul.rules.warn li::marker{color:var(--acc)}
    <div class="tile chow">
     <div class="th"><h2>How it works</h2></div>
     <ol>
-     <li><b>Pick a campaign below and join it</b> on Content Rewards with your free account. Joining and accepting its rules is yours to do.</li>
-     <li><b>Press "I joined, make clips".</b> Joining unlocks the brand's footage and full rules. Send Claude the footage files (or their download links) in the chat.</li>
+     <li><b>Press "Join with Claude" on a campaign.</b> Claude opens it in Chrome on your laptop, where you're signed in to Content Rewards, checks it against your content filter, shows you its full rules and stops at the Join button.</li>
+     <li><b>You press Join,</b> since joining agrees to the campaign's rules. Claude then downloads the brand's footage from the campaign page.</li>
      <li><b>Claude cuts the clips for free</b> and puts them here, marked "Waiting for your OK", with the campaign's rules on each one.</li>
      <li><b>Press "OK, post it".</b> Claude posts through Chrome on the same Instagram or TikTok account and asks you before it publishes.</li>
      <li><b>Submit the post link on Content Rewards.</b> The brand approves it and you are paid on its views.</li>
     </ol>
+   </div>
+   <div class="tile cfil">
+    <div class="th"><h2>Content filter</h2><span id="cf_hidden"></span></div>
+    <p class="clock" style="text-align:left;margin:0 0 10px">Campaigns that promote any of these are hidden here and never clipped. Claude also skips them when it searches.</p>
+    <div class="opts" id="cf_opts"></div>
+    <label style="display:block;margin-top:10px">Other words to block (comma separated)<input id="cf_words" placeholder="for example: music, energy drink"></label>
    </div>
   </div>
   <div class="sectionhead"><h2>Clips</h2><div class="chips" id="cl_filter"></div></div>
@@ -275,7 +286,14 @@ const longDate=s=>{const d=parse(s);return DAYS[d.getDay()]+', '+MON[d.getMonth(
 const today=ymd(new Date());
 let posts=[],db=null,sel=null,weekStart=null,loaded=false,deleting=null,view='today';
 let dlns=null,cmts=null,JSZipP=null;
-let camps=[],clips=[],clipFilter='open';
+let camps=[],clips=[],clipFilter='open',cset={};
+const CF=[
+ {id:'alcohol',label:'Alcohol',words:['alcohol','beer','wine','vodka','whisky','whiskey','liquor','cocktail','brewery','tequila','champagne','club mix']},
+ {id:'nudity',label:'Nudity or sexual content',words:['nudity','nude','sexy','sexual','onlyfans','onlyfnas','porn','adult content','horny','hornyt','lingerie','nsfw','looksmax']},
+ {id:'gambling',label:'Gambling and betting',words:['gambling','betting','casino','poker','1win','sportsbook','slots','lottery','bet ']},
+ {id:'dating',label:'Dating apps',words:['dating','datemyage','singles','hookup']},
+ {id:'drugs',label:'Drugs, smoking and vaping',words:['cannabis','weed','vape','vaping','cigarette','tobacco','nicotine','cbd']},
+ {id:'pork',label:'Pork',words:['pork','bacon','ham ']}];
 
 function startOfWeek(s){const d=parse(s);d.setDate(d.getDate()-d.getDay());return ymd(d)}
 function addDays(s,n){const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)}
@@ -417,7 +435,7 @@ function clipCard(c){
  const rules=[...(k.rules||[]),...(c.rules||[])];
  const shots=(c.shots||[]).map(s=>`<div class="shot"><span class="t">${esc(s.time)}</span><div>${s.onScreen?`<p>${esc(s.onScreen)}</p>`:''}${s.visual?`<p class="clock" style="text-align:left">${esc(s.visual)}</p>`:''}</div></div>`).join('');
  let actions='';
- if(c.status==='needs_footage')actions=`<div class="postbox"><div class="row"><button class="primary" data-cmake="${esc(c.campaign)}">I joined, make clips</button></div><p>This clip is a plan. It needs the brand's footage, which unlocks when you join the campaign on Content Rewards.</p></div>`;
+ if(c.status==='needs_footage')actions=`<div class="postbox"><div class="row">${k.joined?`<button class="primary" data-cmake="${esc(c.campaign)}">Make clips</button>`:`<button class="primary" data-cjoinc="${esc(c.campaign)}">Join with Claude</button>`}</div><p>This clip is a plan. It needs the brand's footage, which unlocks when you join the campaign on Content Rewards.</p></div>`;
  else if(c.status==='waiting'||c.status==='approved')actions=`<div class="postbox"><div class="row"><button class="primary" data-cok="${esc(c.id)}">OK, post it with Claude</button><button class="small" data-creq="${esc(c.id)}">Copy request</button><button class="small" data-cno="${esc(c.id)}">Not this one</button></div><p>Claude posts this clip to ${ig?'Instagram':'TikTok'} through Chrome on the same account as your planner posts, and asks you before it publishes. Then you submit the post link on Content Rewards.</p></div>`;
  else if(c.status==='posted')actions=`<div class="row"><button class="primary" data-csub="${esc(c.id)}">I submitted it on Content Rewards</button></div>`;
  return `<article class="tile card" id="clip_${esc(c.id)}">
@@ -445,23 +463,41 @@ function campCard(k){
   ${k.why?`<p class="clock" style="text-align:left;margin:0">${esc(k.why)}</p>`:''}
   ${rates?`<div class="rates">${rates}</div>`:''}
   <p class="clock" style="text-align:left;margin:0">${esc(k.budget||'')}${k.checked?' · checked '+esc(k.checked):''}</p>
+  ${k.check?`<p class="okline">✓ ${esc(k.check)}</p>`:''}
   ${(k.rules||[]).length?`<details><summary class="label" style="cursor:pointer">Rules on the campaign page</summary><ul class="rules">${k.rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></details>`:''}
   ${(k.watch||[]).length?`<div><p class="label">Watch out</p><ul class="rules warn">${k.watch.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`:''}
-  <div class="row">${url?`<a class="btnlink" href="${esc(url)}" target="_blank" rel="noopener">Open on Content Rewards</a>`:''}${k.fit!=='no'?`<button class="primary" data-cmake="${esc(k.id)}">I joined, make clips</button>`:''}<button class="small ${k.joined?'done':''}" data-cjoin="${esc(k.id)}">${k.joined?'Joined ✓ (undo)':'Mark as joined'}</button></div>
+  <div class="row">${url?`<a class="btnlink" href="${esc(url)}" target="_blank" rel="noopener">Open on Content Rewards</a>`:''}${k.fit!=='no'?(k.joined?`<button class="primary" data-cmake="${esc(k.id)}">Make clips</button>`:`<button class="primary" data-cjoinc="${esc(k.id)}">Join with Claude</button>`):''}<button class="small ${k.joined?'done':''}" data-cjoin="${esc(k.id)}">${k.joined?'Joined ✓ (undo)':'Mark as joined'}</button></div>
  </article>`;
+}
+const cfOn=id=>!(cset.off||[]).includes(id);
+function cfWords(){return [...CF.filter(c=>cfOn(c.id)).flatMap(c=>c.words),...String(cset.words||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean)]}
+function blocked(k){
+ if(!k||!k.name)return false;
+ if((k.flags||[]).some(f=>cfOn(f)))return true;
+ const t=' '+[k.name,k.agency,k.summary,(k.rules||[]).join(' ')].join(' ').toLowerCase()+' ';
+ return cfWords().some(w=>t.includes(w));
+}
+function cfLabels(){return CF.filter(c=>cfOn(c.id)).map(c=>c.label.toLowerCase()).concat(String(cset.words||'').split(',').map(s=>s.trim()).filter(Boolean))}
+function renderFilter(){
+ if(!$('cf_opts'))return;
+ $('cf_opts').innerHTML=CF.map(c=>`<label class="opt"><input type="checkbox" data-cfopt="${c.id}"${cfOn(c.id)?' checked':''}>${esc(c.label)}</label>`).join('');
+ const w=$('cf_words');if(document.activeElement!==w)w.value=cset.words||'';
+ const n=camps.filter(blocked).length;$('cf_hidden').textContent=n?`${n} campaign${n>1?'s':''} hidden`:'';
 }
 function renderClips(){
  if(!$('cl_clips'))return;
- const open=clips.filter(c=>['needs_footage','waiting','approved'].includes(c.status));
- const waiting=clips.filter(c=>c.status==='waiting').length,posted=clips.filter(c=>c.status==='posted'||c.status==='submitted').length;
+ renderFilter();
+ const clipsAll=clips;const clips_=clipsAll.filter(c=>!blocked(campOf(c)));
+ const open=clips_.filter(c=>['needs_footage','waiting','approved'].includes(c.status));
+ const waiting=clips_.filter(c=>c.status==='waiting').length,posted=clips_.filter(c=>c.status==='posted'||c.status==='submitted').length;
  $('cl_stats').innerHTML=`<div class="stat"><div class="v o">${waiting}</div><div class="l">waiting for OK</div></div><div class="stat"><div class="v">${open.length-waiting}</div><div class="l">clip plans</div></div><div class="stat"><div class="v">${posted}</div><div class="l">posted</div></div>`;
  const asof=camps.map(k=>k.checked).filter(Boolean).sort().pop();
  $('cl_asof').textContent=asof?'checked '+asof:'';
  const F=[['open','To do'],['waiting','Waiting for OK'],['posted','Posted'],['all','All']];
  $('cl_filter').innerHTML=F.map(([k,l])=>`<button data-cfilter="${k}" aria-pressed="${clipFilter===k}">${l}</button>`).join('');
- const list=clips.filter(c=>clipFilter==='all'?true:clipFilter==='open'?open.includes(c):clipFilter==='waiting'?c.status==='waiting':(c.status==='posted'||c.status==='submitted')).sort((a,b)=>(campOf(a).rank??99)-(campOf(b).rank??99)||(a.order??0)-(b.order??0));
+ const list=clips_.filter(c=>clipFilter==='all'?true:clipFilter==='open'?open.includes(c):clipFilter==='waiting'?c.status==='waiting':(c.status==='posted'||c.status==='submitted')).sort((a,b)=>(campOf(a).rank??99)-(campOf(b).rank??99)||(a.order??0)-(b.order??0));
  $('cl_clips').innerHTML=list.length?`<div class="cards">${list.map(clipCard).join('')}</div>`:`<p class="clock" style="text-align:left">${loaded?'No clips here yet.':''}</p>`;
- const ks=[...camps].sort((a,b)=>(a.rank??99)-(b.rank??99));
+ const ks=camps.filter(k=>!blocked(k)).sort((a,b)=>(a.rank??99)-(b.rank??99));
  $('cl_camps').innerHTML=ks.length?`<div class="cards">${ks.map(campCard).join('')}</div>`:`<p class="clock" style="text-align:left">${loaded?'No campaigns saved yet. Press "Find campaigns again".':''}</p>`;
 }
 async function csave(col,id,fields){
@@ -473,11 +509,15 @@ function clipPostText(c){
  return `I approve this clip. Please post it to ${c.platform} through Chrome on my laptop, on the same account as my aitracker.shop planner posts. Ask me before you press the final publish button, then give me the post link so I can submit it on Content Rewards.\n\nClip: ${c.title} (id ${c.id})\nCampaign: ${k.name||c.campaign}\nFile from Post Planner: ${files||'none yet'}\n\nCaption:\n${$('ccap_'+c.id)?.value??c.caption}\n\nHashtags and tags:\n${$('ctag_'+c.id)?.value??c.hashtags}\n\nFollow the campaign rules saved on the clip in Post Planner.`;
 }
 function makeText(k){
- return `I joined the Content Rewards campaign "${k.name}" (campaign id ${k.id} in Post Planner). Please make the clips for it the free way and save them in Post Planner's Clips tab as "Waiting for my OK". Use only the footage the campaign provides. I'll send you the footage files or links from the campaign's reference materials, plus its full rules. Don't post anything.`;
+ return `I joined the Content Rewards campaign "${k.name}" (campaign id ${k.id} in Post Planner). Please make the clips for it the free way and save them in Post Planner's Clips tab as "Waiting for my OK". Use only the footage the campaign provides, and nothing that shows ${cfLabels().join(', ')}. I'll send you the footage files or links from the campaign's reference materials, plus its full rules. Don't post anything.`;
+}
+function joinText(k){
+ const url=safeUrl(k.url);
+ return `Please help me join the Content Rewards campaign "${k.name}" (campaign id ${k.id} in Post Planner${url?', '+url:''}). Open it in Chrome on my laptop, where I'm signed in to Content Rewards. First check it against my content filter (no ${cfLabels().join(', ')}) and stop if it fails. Then show me its full rules and take me to the Join button: I'll press Join myself. After I've joined, download the campaign's footage, make the clips the free way and save them in Post Planner's Clips tab as "Waiting for my OK". Don't post or submit anything.`;
 }
 function findText(){
  const have=camps.map(k=>k.name).join('; ');
- return `Please search Content Rewards (contentrewards.com) again for the clipping campaigns that best fit aitracker.shop (AI tools, prompts, n8n automations, digital products) and that pay for Instagram or TikTok. Update the campaigns in Post Planner's Clips tab with each campaign's rules, rates and budget left, and add clip plans for the best ones. Campaigns already saved: ${have||'none'}. Don't sign in, join anything or post anything.`;
+ return `Please search Content Rewards (contentrewards.com) again for the clipping campaigns that best fit aitracker.shop (AI tools, prompts, n8n automations, digital products) and that pay for Instagram or TikTok. Update the campaigns in Post Planner's Clips tab with each campaign's rules, rates and budget left, and add clip plans for the best ones. Skip any campaign that promotes ${cfLabels().join(', ')}. Campaigns already saved: ${have||'none'}. Don't sign in, join anything or post anything.`;
 }
 async function sendClaude(text,el,okMsg){
  if(!cmts){copy(text);toast('Copied. Paste it into your chat with Claude.');return}
@@ -488,6 +528,7 @@ async function sendClaude(text,el,okMsg){
 async function clipClick(b){
  if(b.dataset.cfilter){clipFilter=b.dataset.cfilter;renderClips();return true}
  if(b.id==='cl_find'){b.disabled=true;await sendClaude(findText(),b.closest('.tile'),'Saved for the next Claude check. Updated campaigns will show up here.');b.disabled=false;return true}
+ if(b.dataset.cjoinc){const k=camps.find(x=>x.id===b.dataset.cjoinc);if(!k)return true;if(blocked(k)){toast('This campaign is blocked by your content filter.');return true}b.disabled=true;await sendClaude(joinText(k),b.closest('.tile'),'Saved for the next Claude check. Claude will show you the rules before you press Join.');b.disabled=false;return true}
  if(b.dataset.cmake){const k=camps.find(x=>x.id===b.dataset.cmake)||{id:b.dataset.cmake,name:b.dataset.cmake};b.disabled=true;await sendClaude(makeText(k),b.closest('.tile'),'Saved for the next Claude check. Send the footage in your chat.');b.disabled=false;return true}
  if(b.dataset.cok){const c=clips.find(x=>x.id===b.dataset.cok);if(!c)return true;b.disabled=true;await csave('clips',c.id,{status:'approved',approvedAt:new Date().toISOString(),caption:$('ccap_'+c.id).value,hashtags:$('ctag_'+c.id).value});await sendClaude(clipPostText(c),$('clip_'+c.id)||document.querySelector('.chead'),'Saved for the next Claude check. It will ask you before anything is published.');b.disabled=false;return true}
  if(b.dataset.creq){copy(clipPostText(clips.find(x=>x.id===b.dataset.creq)));return true}
@@ -570,6 +611,12 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('change',async e=>{
  const t=e.target;
+ if(t.dataset.cfopt||t.id==='cf_words'){
+  if(!db){toast('Saving needs you signed in to Claude.');return}
+  const off=new Set(cset.off||[]);if(t.dataset.cfopt){t.checked?off.delete(t.dataset.cfopt):off.add(t.dataset.cfopt)}
+  const data={off:[...off],words:$('cf_words').value.trim()};
+  try{await db.doc('settings/clipping').set(data);cset=data;renderClips();toast('Filter saved')}catch(err){toast('Could not save the filter')}
+  return}
  if(t.dataset.cfield){if(await csave('clips',t.dataset.id,{[t.dataset.cfield]:t.value})){const s=$('csv_'+t.dataset.id);if(s){s.textContent='Saved';setTimeout(()=>s.textContent='',1500)}}return}
  if(!t.dataset.field)return;
  if(await save(t.dataset.id,{[t.dataset.field]:t.value})){const s=$('sv_'+t.dataset.id);if(s){s.textContent='Saved';setTimeout(()=>s.textContent='',1500)}}
@@ -620,6 +667,7 @@ function boot(state){
   },err=>{clearTimeout(timer);$('status').textContent='Could not load posts: '+(err.message||err)});
   db.collection('campaigns').onSnapshot(s=>{camps=s.docs.map(x=>({id:x.id,...x.data()}));renderClips()},()=>{});
   db.collection('clips').onSnapshot(s=>{clips=s.docs.map(x=>({id:x.id,...x.data()}));renderClips()},()=>{});
+  db.collection('settings').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='clipping');cset=d?d.data():{};renderClips()},()=>{});
  });
  window.claude?.use('downloads').then(d=>{dlns=d});
  window.claude?.use('comments').then(c=>{cmts=c});
