@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="pp.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
 <script src="config.js?v=1"></script>
-<script src="shim.js?v=3"></script>
+<script src="shim.js?v=4"></script>
 <title>Post Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -602,7 +602,7 @@ document.addEventListener('click',async e=>{
    if(st!=='available'){copy(requestText(p));toast('Copied. Paste it into your chat with Claude.');b.disabled=false;return}
    const anchor=await cmts.anchorFor(b.closest('.tile'));
    await cmts.sendToClaude({anchor,text:requestText(p).slice(0,3900)});
-   toast('Saved for the next Claude check. It will ask you before anything is published.');
+   /* the shim shows the Start now card */
   }catch(err){copy(requestText(p));toast(err&&err.code==='consent_required'?'Allow comments for this page, or paste the copied request into your chat.':'Could not send. Copied the request so you can paste it into your chat.')}
   b.disabled=false;return}
  if(b.dataset.copySlide){const p=find(b.dataset.copySlide);copy(p.slides[+b.dataset.i].text);return}

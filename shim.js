@@ -174,11 +174,37 @@
     },
     sendToClaude: async function (o) {
       var t = String(o.text), m = t.match(/\bid ([\w.-]+)\)/) || t.match(/post ([0-9]{4}-[0-9]{2}-[0-9]{2}-[\w-]+) \(/) || t.match(/campaign id ([\w.-]+) /);
-      var r = await sb.from("requests").insert({ kind: kindOf(t), post_id: (m && m[1]) || (o.anchor && o.anchor.postId) || null, text: t.slice(0, 6000) });
+      var kind = kindOf(t);
+      var r = await sb.from("requests").insert({ kind: kind, post_id: (m && m[1]) || (o.anchor && o.anchor.postId) || null, text: t.slice(0, 6000) }).select("id").single();
       if (r.error) throw r.error;
       loadRequests();
+      if (kind === "post") showStartNow(t, r.data && r.data.id);
     }
   };
+
+  // ---------- "Start now": copy the request and open Claude, so the chat starts on it right away
+  var CLAUDE_URL = "https://claude.ai/messages";
+  function showStartNow(text, id) {
+    var msg = text + (id ? "\n\n(Post Planner request " + id + ". Start on it now and mark it working so the hourly check skips it.)" : "");
+    var old = document.getElementById("ppstart"); if (old) old.remove();
+    var d = document.createElement("div");
+    d.id = "ppstart";
+    d.setAttribute("role", "dialog");
+    d.style.cssText = "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;width:min(420px,92vw);background:var(--panel,#1c1c1f);color:var(--ink,#eee);border:1px solid var(--line,#333);border-radius:14px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.4)";
+    d.innerHTML = '<b>Saved. Want Claude to start right now?</b><p style="margin:6px 0 10px;font-size:14px;opacity:.85">Tap Start now, then paste in your Claude chat and send. Otherwise Claude picks it up at the next hourly check. It always asks you before anything is published.</p>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end"><button class="small" data-ppstart="close">Later</button><button class="primary" data-ppstart="go">Start now</button></div>';
+    document.body.appendChild(d);
+    d.addEventListener("click", async function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.ppstart === "go") {
+        var ok = true;
+        try { await navigator.clipboard.writeText(msg); } catch (err) { ok = false; }
+        window.open(CLAUDE_URL, "_blank", "noopener");
+        toast(ok ? "Copied. Paste it in your Claude chat and send." : "Copy was blocked. Use Copy request on the post, then paste it in your Claude chat.");
+      }
+      d.remove();
+    });
+  }
 
   // ---------- requests panel
   var reqs = [];
